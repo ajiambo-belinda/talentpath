@@ -2004,13 +2004,27 @@ aiChatForm?.addEventListener("submit", async (event) => {
       })
     });
 
-    const result = await response.json();
+    const responseText = await response.text();
 
-    if (!response.ok) {
-      throw new Error(
-        result.error || "Unable to get a response. Please try again."
-      );
-    }
+let result = {};
+
+try {
+  result = responseText ? JSON.parse(responseText) : {};
+} catch {
+  throw new Error(
+    `The server returned an invalid response (HTTP ${response.status}).`
+  );
+}
+
+if (!response.ok) {
+  throw new Error(
+    result.error || `The AI service returned HTTP ${response.status}.`
+  );
+}
+
+if (!result.answer) {
+  throw new Error("The AI service returned no answer. Please try again.");
+}
 
     // Remove the loading message
     loadingMessage.remove();
