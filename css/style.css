@@ -216,6 +216,7 @@ img {
   color: var(--navy);
 }
 
+
 /* 6. LANDING PAGE HERO */
 .hero {
   display: grid;
@@ -227,10 +228,12 @@ img {
   border-radius: 24px;
   position: relative;
   overflow: hidden;
+
+  /* Reduced white overlay so the background image is visible */
   background:
     linear-gradient(
-      rgba(255, 255, 255, .92),
-      rgba(255, 255, 255, .92)
+      rgba(255, 255, 255, .78),
+      rgba(255, 255, 255, .78)
     ),
     url("../assets/images/hero.jpg") center / cover no-repeat;
 }
@@ -356,6 +359,8 @@ img {
   margin-top: 3px;
 }
 
+
+
 /* 7. HERO VISUAL AND PASSPORT PREVIEW */
 .hero-visual {
   position: relative;
@@ -365,13 +370,7 @@ img {
   display: grid;
   place-items: center;
   border-radius: 25px;
-  background:
-    radial-gradient(
-      ellipse at center,
-      #e4f4ef 0,
-      rgba(238, 248, 245, .8) 50%,
-      transparent 75%
-    );
+  background: #e4f4ef;
 }
 
 .hero-photo {
@@ -386,18 +385,22 @@ img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: .35;
+
+  /* Make the people in the hero image fully visible */
+  opacity: 1;
+
+  /* Improve image clarity */
+  filter: brightness(1.04) contrast(1.08) saturate(1.08);
 }
 
 .hero-visual::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    135deg,
-    rgba(232, 245, 241, .2),
-    rgba(16, 43, 60, .12)
-  );
+
+  /* Keep only a very light tint */
+  background: rgba(232, 245, 241, .04);
+
   z-index: -1;
   pointer-events: none;
 }
