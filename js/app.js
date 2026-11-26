@@ -1929,3 +1929,117 @@ renderJourney(0);
 updateIdentity();
 
 /* Open the dashboard's default page when requested by the HTML. */
+
+
+
+/* =========================================================
+   33. TALENTPATH AI ASSISTANT
+========================================================= */
+
+const aiChatLauncher = document.getElementById("aiChatLauncher");
+const aiChatWindow = document.getElementById("aiChatWindow");
+const aiChatClose = document.getElementById("aiChatClose");
+const aiChatForm = document.getElementById("aiChatForm");
+const aiChatInput = document.getElementById("aiChatInput");
+const aiChatMessages = document.getElementById("aiChatMessages");
+const aiChatSend = document.getElementById("aiChatSend");
+
+const aiChatHistory = [];
+
+function addAIMessage(message, sender) {
+  const messageElement = document.createElement("div");
+
+  messageElement.className = `ai-message ${sender}`;
+  messageElement.textContent = message;
+
+  aiChatMessages.appendChild(messageElement);
+  aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
+
+  return messageElement;
+}
+
+// Open the chat window
+aiChatLauncher?.addEventListener("click", () => {
+  aiChatWindow?.classList.add("open");
+  aiChatInput?.focus();
+});
+
+// Close the chat window
+aiChatClose?.addEventListener("click", () => {
+  aiChatWindow?.classList.remove("open");
+});
+
+// Send a question to TalentPath AI
+aiChatForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const message = aiChatInput.value.trim();
+
+  if (!message) return;
+
+  // Display the user's question
+  addAIMessage(message, "user");
+
+  // Clear the input
+  aiChatInput.value = "";
+
+  // Prevent multiple requests
+  aiChatSend.disabled = true;
+  aiChatSend.textContent = "Sending...";
+
+  const loadingMessage = addAIMessage(
+    "TalentPath AI is thinking...",
+    "assistant"
+  );
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message,
+        history: aiChatHistory
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        result.error || "Unable to get a response. Please try again."
+      );
+    }
+
+    // Remove the loading message
+    loadingMessage.remove();
+
+    // Display the AI response
+    addAIMessage(result.answer, "assistant");
+
+    // Save the conversation for context
+    aiChatHistory.push(
+      { role: "user", content: message },
+      { role: "assistant", content: result.answer }
+    );
+
+    // Keep recent conversation history
+    if (aiChatHistory.length > 8) {
+      aiChatHistory.splice(0, aiChatHistory.length - 8);
+    }
+
+  } catch (error) {
+    loadingMessage.remove();
+
+    addAIMessage(
+      error.message || "Something went wrong. Please try again.",
+      "error"
+    );
+
+  } finally {
+    aiChatSend.disabled = false;
+    aiChatSend.textContent = "Send";
+    aiChatInput.focus();
+  }
+});
