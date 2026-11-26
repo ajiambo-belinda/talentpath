@@ -1,66 +1,181 @@
-# TalentPath — Skills Passport Prototype
+# TalentPath
+### Unlocking Displaced Talent: Pathways for Skilled Refugees
 
-A frontend-only hackathon prototype built using **HTML, CSS and Vanilla JavaScript**.
+**TalentPath** is a digital platform concept designed to help skilled refugees in Kenya document their qualifications, demonstrate their abilities, understand professional recognition pathways, and access employment opportunities.
 
-## Project Overview
+The platform addresses the challenges faced by skilled refugees who may have valuable education and work experience but lack access to recognised documentation, professional networks, or clear pathways into the labour market.
 
-TalentPath is a digital Skills Passport concept designed to help individuals organise their educational qualifications, professional skills, experience and supporting evidence in one place.
+## The Problem
 
-The prototype explores how candidates can present their skills and prepare for qualification recognition and employment opportunities, particularly within the Kenyan context.
+Many skilled refugees face barriers when trying to continue their careers in a new country. These barriers may include:
 
-## Run the Project
+- Missing or unavailable academic certificates and professional documents.
+- Difficulty demonstrating skills gained through informal work and experience.
+- Limited access to qualification recognition and bridging opportunities.
+- Uncertainty about employment readiness and relevant compliance requirements.
+- Limited visibility to employers seeking skilled and diverse talent.
 
-1. Extract the `TalentPath` folder.
-2. Open the folder in Visual Studio Code.
-3. Open `index.html` in your browser, or use the VS Code Live Server extension.
-4. Click **Get started** or **Open demo** to enter the Skills Passport workspace.
+As a result, capable individuals may struggle to access opportunities that match their abilities.
 
-No npm installation, build command, React, Vite, backend or database is required.
+## Our Solution
 
-## Features
+TalentPath provides a guided digital experience where users can build a professional profile, document their education and skills, submit alternative evidence, complete practice assessments, explore recognition pathways, and discover employment opportunities.
 
-- Public landing page describing the TalentPath concept.
-- Responsive layout for desktop and mobile devices.
-- Candidate profile editing.
-- Education and qualification records.
-- Skills and experience records.
-- Evidence library for recording document details and links.
-- Recognition preparation checklist.
-- Candidate-created Skills Passport.
-- Print or save the Skills Passport as PDF.
-- Export candidate data as JSON.
-- Browser `localStorage` persistence.
+It also includes demonstration workspaces for employers, verifiers, and programme administrators.
 
-## Important Prototype Limitations
+## Target Users
 
-- Data is stored only in the current browser on the current device.
-- The evidence library records information and links; it does not securely upload or store files.
-- There is no login, shared database, administrator or assessor workflow.
-- No qualification is officially evaluated or verified by this application.
-- The recognition checklist provides general preparation guidance. Requirements depend on the qualification and profession. Users must confirm current requirements with the relevant Kenyan authority or professional regulator.
-- Sample candidate information is fictional demonstration data.
-- Do not enter asylum case details, passport numbers, confidential documents or other sensitive identity information into this demo.
+1. **Skilled refugees:** People who want to document their qualifications, demonstrate their skills, and explore professional opportunities in Kenya.
+2. **Employers:** Organisations interested in discovering skilled and diverse talent.
+3. **Verifiers:** Demonstration users who review submitted evidence.
+4. **Programme administrators:** Users who monitor demonstration activity and programme indicators.
 
-## Technologies Used
+## Key Features
 
-- HTML5
-- CSS3
-- Vanilla JavaScript
-- Browser localStorage API
+### 1. Skills Passport
+- Create and manage a professional profile.
+- Record education and qualifications.
+- List skills, experience, and projects.
+- Present professional information in one place.
+
+### 2. Evidence Library
+- Add alternative evidence such as portfolios, reference letters, and supporting documents.
+- Organise evidence records.
+- Track demonstration review statuses.
+
+### 3. Skills Assessment
+- Digital skills practice assessment.
+- Communication skills practice assessment.
+- Four questions per assessment.
+- Demonstration scoring and practice skill badges.
+
+### 4. Verification Workspace
+- Review submitted evidence.
+- Approve or request attention for evidence records.
+- Track demonstration verification statuses.
+
+### 5. Recognition and Bridging Support
+- Explore qualification recognition pathways.
+- Access guidance relating to relevant Kenyan institutions.
+- Submit requests for bridging courses, learning tools, fee support guidance, mentorship, and professional training.
+
+### 6. Work-Readiness and Legal Guidance
+- Interactive five-step work-readiness checklist.
+- Guidance covering refugee registration, KRA PIN, payment arrangements, work authorisation where applicable, and employment contracts.
+- Links to relevant official resources and legal guidance.
+
+### 7. Employer Workspace
+- Post jobs, fellowships, and returnships.
+- Discover candidate profiles.
+- Filter candidates using skills, practice assessment status, and work-readiness indicators.
+- Access an employer hiring compliance checklist.
+
+### 8. Programme Impact Dashboard
+- View demonstration candidate statistics.
+- Track evidence submissions and assessments.
+- Monitor work-readiness progress.
+- Display activity indicators associated with SDGs 4, 8, 10, 16, and 17.
+
+## Sustainable Development Goals
+
+TalentPath supports the following Sustainable Development Goals:
+
+| SDG | Goal | Project contribution |
+|---|---|---|
+| 4 | Quality Education | Recognising different learning pathways and supporting skills development. |
+| 8 | Decent Work and Economic Growth | Improving visibility and access to employment opportunities. |
+| 10 | Reduced Inequalities | Supporting inclusion of skilled refugees in the labour market. |
+| 16 | Peace, Justice and Strong Institutions | Encouraging transparent documentation and recognition pathways. |
+| 17 | Partnerships for the Goals | Encouraging collaboration between employers, learning providers, and support organisations. |
+
+## Technology Stack
+
+TalentPath is built as a frontend demonstration prototype using:
+
+- **HTML5** – page structure and content.
+- **CSS3** – styling, layout, and responsive design.
+- **Vanilla JavaScript** – navigation, assessments, forms, filtering, and interactive features.
+- **Browser Local Storage** – saving demonstration data in the current browser.
+
+No backend or external database is required to run the current prototype.
+
+## Getting Started
+
+### Requirements
+- A modern web browser.
+- Visual Studio Code (recommended).
+- Live Server extension for VS Code (recommended).
+
+### Installation
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/ajiambo-belinda/talentpath
+   ```
+
+2. Open the project folder in Visual Studio Code.
+
+3. Open `index.html`.
+
+4. Run the project using Live Server, or open `index.html` directly in a modern browser.
+
+5. Explore the landing page and enter the demonstration workspace.
 
 ## Project Structure
 
 ```text
 TalentPath/
+│
 ├── index.html
+├── README.md
+│
 ├── css/
 │   └── style.css
+│
 ├── js/
 │   └── app.js
+│
 └── assets/
     └── images/
 ```
 
-## Project Status
+## Important Prototype Limitations
 
-TalentPath is a frontend demonstration prototype developed for a hackathon. Its purpose is to demonstrate the proposed user experience and core Skills Passport features. It is not a production-ready credential verification platform.
+TalentPath is a demonstration prototype, not a fully deployed production service.
+
+- User roles and workspaces are simulated; there is no real authentication.
+- Data is stored locally in the browser and is not synchronised across devices.
+- Practice assessments demonstrate skills but do not provide independent professional certification.
+- Evidence review statuses are simulated and do not constitute official qualification verification.
+- The platform does not directly verify credentials with institutions.
+- Bridging support requests do not guarantee funding, training, or assistance.
+- Legal and work-readiness information is provided for guidance and is not legal or immigration advice.
+- Employment opportunities and candidate interactions are demonstrations, not guaranteed placements.
+- Dashboard indicators represent prototype activity, not measured real-world social impact.
+
+## Future Improvements
+
+Potential future development includes:
+
+- Secure backend and database integration.
+- User registration, authentication, and role-based access.
+- Secure document storage and evidence management.
+- Partnerships with qualification recognition bodies and training institutions.
+- Real employer and verifier accounts.
+- Expanded skills assessments and independent verification workflows.
+- Multilingual accessibility and improved support for users with limited internet access.
+- Real programme monitoring and impact reporting.
+
+## Project Vision
+
+TalentPath aims to help skilled refugees make their abilities visible, navigate professional recognition pathways, and connect with opportunities where their skills can contribute to economic and social development.
+
+**Skills should not be lost because opportunities to document them are limited.**
+
+---
+
+**Project:** TalentPath  
+**Focus:** Refugee skills recognition, validation pathways, and inclusive employment  
+**Initial Country Scope:** Kenya  
+**Development:** HTML, CSS, and Vanilla JavaScript

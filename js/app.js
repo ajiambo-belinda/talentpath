@@ -1,4 +1,15 @@
+
+/* =========================================================
+   TALENTPATH — MAIN JAVASCRIPT
+   HTML + CSS + Vanilla JavaScript frontend demonstration
+   Data is saved in this browser using localStorage.
+========================================================= */
+
 const STORAGE_KEY = "talentpath_demo_v1";
+
+/* =========================================================
+   1. DEFAULT DEMONSTRATION DATA
+========================================================= */
 
 const defaultData = {
   profile: {
@@ -7,7 +18,8 @@ const defaultData = {
     location: "Nairobi, Kenya",
     email: "belinda.demo@example.com",
     phone: "",
-    summary: "A motivated professional with experience in business operations, project coordination and digital tools. Interested in opportunities that make use of transferable skills."
+    summary:
+      "A motivated professional with experience in business operations, project coordination and digital tools. Interested in opportunities that make use of transferable skills."
   },
 
   education: [
@@ -97,44 +109,92 @@ const defaultData = {
     }
   ],
 
-  projects: []
+  projects: [],
+  assessments: [],
+  bridgingRequests: [],
+  opportunities: [],
+
+  readiness: {
+    registration: false,
+    kra: false,
+    payment: false,
+    permit: false,
+    contract: false
+  }
 };
+
+/* =========================================================
+   2. LOAD AND SAVE DATA
+========================================================= */
+
+function loadData() {
+  const defaults = structuredClone(defaultData);
+
+  try {
+    const savedText = localStorage.getItem(STORAGE_KEY);
+
+    if (!savedText) return defaults;
+
+    const saved = JSON.parse(savedText);
+
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
+      return defaults;
+    }
+
+    return {
+      ...defaults,
+      ...saved,
+
+      profile: {
+        ...defaults.profile,
+        ...(saved.profile && typeof saved.profile === "object"
+          ? saved.profile
+          : {})
+      },
+
+      education: Array.isArray(saved.education) ? saved.education : defaults.education,
+      skills: Array.isArray(saved.skills) ? saved.skills : defaults.skills,
+      evidence: Array.isArray(saved.evidence) ? saved.evidence : defaults.evidence,
+      pathway: Array.isArray(saved.pathway) ? saved.pathway : defaults.pathway,
+      projects: Array.isArray(saved.projects) ? saved.projects : defaults.projects,
+      assessments: Array.isArray(saved.assessments) ? saved.assessments : [],
+      bridgingRequests: Array.isArray(saved.bridgingRequests) ? saved.bridgingRequests : [],
+      opportunities: Array.isArray(saved.opportunities) ? saved.opportunities : [],
+
+      readiness: {
+        ...defaults.readiness,
+        ...(saved.readiness && typeof saved.readiness === "object"
+          ? saved.readiness
+          : {})
+      }
+    };
+  } catch (error) {
+    console.error("Could not load TalentPath data:", error);
+    return defaults;
+  }
+}
 
 let data = loadData();
 let currentPage = "overview";
 let toastTimer;
-
-
-/* =====================================
-   DATA MANAGEMENT
-===================================== */
-
-function loadData() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-
-    return saved
-      ? { ...structuredClone(defaultData), ...JSON.parse(saved) }
-      : structuredClone(defaultData);
-
-  } catch {
-    return structuredClone(defaultData);
-  }
-}
 
 function saveData() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   updateIdentity();
 }
 
+/* =========================================================
+   3. GENERAL HELPER FUNCTIONS
+========================================================= */
+
 function esc(value = "") {
-  return String(value).replace(/[&<>"']/g, c => ({
+  return String(value).replace(/[&<>"']/g, character => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
     "'": "&#39;"
-  }[c]));
+  })[character]);
 }
 
 function initials(name) {
@@ -142,127 +202,130 @@ function initials(name) {
     .trim()
     .split(/\s+/)
     .slice(0, 2)
-    .map(x => x[0]?.toUpperCase() || "")
+    .map(part => part[0]?.toUpperCase() || "")
     .join("") || "TP";
 }
 
 function updateIdentity() {
   const name = data.profile.name || "Your name";
 
-  ["sidebarName"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = name;
-  });
+  const sidebarName = document.getElementById("sidebarName");
+  if (sidebarName) sidebarName.textContent = name;
 
   ["sidebarInitials", "topInitials"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = initials(name);
+    const element = document.getElementById(id);
+    if (element) element.textContent = initials(name);
   });
 }
 
 function notify(message) {
-  const el = document.getElementById("toast");
+  const element = document.getElementById("toast");
+  if (!element) return;
 
-  el.textContent = message;
-  el.classList.add("show");
+  element.textContent = message;
+  element.classList.add("show");
 
   clearTimeout(toastTimer);
 
   toastTimer = setTimeout(() => {
-    el.classList.remove("show");
+    element.classList.remove("show");
   }, 2600);
 }
-
-
-/* =====================================
-   PAGE NAVIGATION
-===================================== */
-
-/* Show the public landing page and its navbar. */
-
-function showPublic() {
-  document.getElementById("publicSite").classList.remove("hidden");
-  document.getElementById("appShell").classList.add("hidden");
-
-  const mainNav = document.getElementById("mainNav");
-
-  mainNav.style.display = "";
-  mainNav.classList.remove("open");
-
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
-  });
-}
-
-
-/* Show the dashboard and hide the landing-page navbar. */
-
-function showApp(page = "overview") {
-  document.getElementById("publicSite").classList.add("hidden");
-  document.getElementById("appShell").classList.remove("hidden");
-
-  document.getElementById("mainNav").style.display = "none";
-
-  document.getElementById("sidebar").classList.remove("open");
-
-  renderPage(page);
-
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
-  });
-}
-
-
-function setPageHeading(title, subtitle) {
-  document.getElementById("pageTitle").textContent = title;
-
-  document.getElementById("pageBreadcrumb").textContent =
-    title.replace(/^Welcome back, /, "");
-
-  document.getElementById("pageSubtitle").textContent = subtitle;
-}
-
-
-function progress() {
-  const items = data.pathway || [];
-
-  return items.length
-    ? Math.round(items.filter(x => x.done).length / items.length * 100)
-    : 0;
-}
-
-
-function tag(status) {
-  const cls =
-    status === "Reviewed"
-      ? "reviewed"
-      : status === "Self-reported" || status === "Submitted"
-        ? "pending"
-        : "";
-
-  return `<span class="tag ${cls}">${esc(status)}</span>`;
-}
-
 
 function emptyState(message) {
   return `<div class="empty-state"><span>＋</span>${esc(message)}</div>`;
 }
 
+function tag(status) {
+  const className =
+    status === "Approved" || status === "Reviewed"
+      ? "reviewed"
+      : status === "Self-reported" || status === "Submitted" ||
+        status === "Pending"
+        ? "pending"
+        : "";
 
-/* =====================================
-   DASHBOARD PAGE RENDERING
-===================================== */
+  return `<span class="tag ${className}">${esc(status)}</span>`;
+}
+
+function progress() {
+  const items = data.pathway || [];
+
+  return items.length
+    ? Math.round(items.filter(item => item.done).length / items.length * 100)
+    : 0;
+}
+
+function readinessPercentage() {
+  const keys = Object.keys(data.readiness);
+  const completed = keys.filter(key => data.readiness[key]).length;
+
+  return keys.length ? Math.round(completed / keys.length * 100) : 0;
+}
+
+function formatDate(date) {
+  return new Date(date).toLocaleDateString();
+}
+
+/* =========================================================
+   4. PUBLIC WEBSITE AND DASHBOARD NAVIGATION
+========================================================= */
+
+function showPublic() {
+  document.getElementById("publicSite")?.classList.remove("hidden");
+  document.getElementById("appShell")?.classList.add("hidden");
+
+  const nav = document.getElementById("mainNav");
+
+  if (nav) {
+    nav.style.display = "";
+    nav.classList.remove("open");
+  }
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function showApp(page = "overview") {
+  document.getElementById("publicSite")?.classList.add("hidden");
+  document.getElementById("appShell")?.classList.remove("hidden");
+
+  const nav = document.getElementById("mainNav");
+  if (nav) nav.style.display = "none";
+
+  document.getElementById("sidebar")?.classList.remove("open");
+
+  renderPage(page);
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function setPageHeading(title, subtitle) {
+  const pageTitle = document.getElementById("pageTitle");
+  const breadcrumb = document.getElementById("pageBreadcrumb");
+  const pageSubtitle = document.getElementById("pageSubtitle");
+
+  if (pageTitle) pageTitle.textContent = title;
+
+  if (breadcrumb) {
+    breadcrumb.textContent = title.replace(/^Welcome back, /, "");
+  }
+
+  if (pageSubtitle) pageSubtitle.textContent = subtitle;
+}
+
+/* =========================================================
+   5. DASHBOARD PAGE RENDERING
+========================================================= */
 
 function renderPage(page) {
   currentPage = page;
 
-  document.querySelectorAll(".side-link[data-page]").forEach(b => {
-    b.classList.toggle("active", b.dataset.page === page);
+  document.querySelectorAll(".side-link[data-page]").forEach(button => {
+    button.classList.toggle("active", button.dataset.page === page);
   });
 
   const content = document.getElementById("pageContent");
+  if (!content) return;
 
   const pages = {
     overview: renderOverview,
@@ -274,303 +337,218 @@ function renderPage(page) {
     passport: renderPassport
   };
 
-  (pages[page] || renderOverview)(content);
+  const templatePages = {
+    assessment: "assessmentTemplate",
+    verification: "verificationTemplate",
+    bridging: "bridgingTemplate",
+    readiness: "readinessTemplate",
+    legal: "legalTemplate",
+    opportunities: "opportunitiesTemplate",
+    employer: "employerTemplate",
+    "post-jobs": "postJobsTemplate",
+    candidates: "candidatesTemplate",
+    compliance: "complianceTemplate",
+    verifier: "verifierTemplate",
+    "review-evidence": "reviewEvidenceTemplate",
+    admin: "adminTemplate"
+  };
+
+  if (pages[page]) {
+    pages[page](content);
+  } else if (templatePages[page]) {
+    renderTemplate(content, templatePages[page]);
+  } else {
+    renderOverview(content);
+    page = "overview";
+    currentPage = "overview";
+  }
 
   const labels = {
     overview: [
       "Welcome back, " + (data.profile.name.split(" ")[0] || "there"),
       "Keep your professional story organised and move forward one step at a time."
     ],
-
-    profile: [
-      "My profile",
-      "Tell your professional story and keep your contact details up to date."
-    ],
-
-    education: [
-      "Education & credentials",
-      "Record your learning history and qualifications."
-    ],
-
-    skills: [
-      "Skills & experience",
-      "Describe what you can do and the experience behind it."
-    ],
-
-    evidence: [
-      "Evidence library",
-      "Keep a simple record of documents, links and other supporting evidence."
-    ],
-
-    pathway: [
-      "Recognition pathway",
-      "Track useful preparation steps for your qualification-recognition journey."
-    ],
-
-    passport: [
-      "Your Skills Passport",
-      "A shareable summary of the information you have added to this demo."
-    ]
+    profile: ["My profile", "Tell your professional story and keep your contact details up to date."],
+    education: ["Education & credentials", "Record your learning history and qualifications."],
+    skills: ["Skills & experience", "Describe what you can do and the experience behind it."],
+    evidence: ["Evidence library", "Keep a simple record of documents, links and other supporting evidence."],
+    pathway: ["Recognition pathway", "Track useful preparation steps for your qualification-recognition journey."],
+    passport: ["Your Skills Passport", "A shareable summary of the information you have added to this demo."],
+    assessment: ["Skills assessments", "Try short demonstrations of selected skills."],
+    verification: ["Evidence verification", "View the current status of candidate evidence records."],
+    bridging: ["Bridging support", "Record possible support needs and next steps."],
+    readiness: ["Kenya work-readiness", "Review general work-readiness items."],
+    legal: ["Kenya legal guide", "Find official information and useful starting points."],
+    opportunities: ["Opportunities", "Explore opportunities entered into this local demonstration."],
+    employer: ["Employer dashboard", "View a summary of this demonstration workspace."],
+    "post-jobs": ["Post an opportunity", "Create a sample job, fellowship or returnship listing."],
+    candidates: ["Candidate matching", "Explore skill matches using the current local demonstration profile."],
+    compliance: ["Employer compliance", "Review general hiring considerations."],
+    verifier: ["Verifier dashboard", "Review evidence records in this demonstration."],
+    "review-evidence": ["Review evidence", "Update the demonstration status of submitted evidence."],
+    admin: ["Programme dashboard", "View demonstration indicators for TalentPath."]
   };
 
-  setPageHeading(...labels[page]);
-
+  setPageHeading(...(labels[page] || labels.overview));
   updateIdentity();
+
+  renderFeaturePage();
 }
 
+function renderTemplate(element, templateId) {
+  const template = document.getElementById(templateId);
 
-/* =====================================
-   OVERVIEW PAGE
-===================================== */
+  if (!(template instanceof HTMLTemplateElement)) {
+    element.innerHTML = `<div class="empty-state">This page is being prepared. Check that the HTML template exists.</div>`;
+    return;
+  }
 
-function renderOverview(el) {
+  element.replaceChildren(template.content.cloneNode(true));
+}
+
+/* =========================================================
+   6. OVERVIEW PAGE
+========================================================= */
+
+function renderOverview(element) {
   const p = progress();
   const profile = data.profile;
 
-  el.innerHTML = `
+  element.innerHTML = `
     <div class="dashboard-grid">
-
       <div>
-
         <div class="panel">
-
           <div class="panel-head">
             <h3>Your candidate profile</h3>
-            <button class="action-link" data-page="profile">
-              Edit profile →
-            </button>
+            <button class="action-link" data-page="profile">Edit profile →</button>
           </div>
 
           <div class="profile-summary">
-
-            <div class="person-avatar">
-              ${esc(initials(profile.name))}
-            </div>
-
+            <div class="person-avatar">${esc(initials(profile.name))}</div>
             <div>
               <h3>${esc(profile.name || "Your name")}</h3>
               <p>${esc(profile.title || "Add your professional title")}</p>
               <small>⌖ ${esc(profile.location || "Add your location")}</small>
             </div>
-
           </div>
 
           <div class="stat-grid">
-
             <div class="stat-card">
               <strong>${data.education.length}</strong>
               <span>Qualifications</span>
             </div>
-
             <div class="stat-card">
               <strong>${data.skills.length}</strong>
               <span>Skills listed</span>
             </div>
-
             <div class="stat-card">
               <strong>${data.evidence.length}</strong>
               <span>Evidence records</span>
             </div>
-
           </div>
-
         </div>
 
-
         <div class="panel">
-
           <div class="panel-head">
             <h3>Recognition pathway</h3>
-
-            <button class="action-link" data-page="pathway">
-              View checklist →
-            </button>
+            <button class="action-link" data-page="pathway">View checklist →</button>
           </div>
 
           <div class="progress-row">
-
             <div class="progress-ring" style="--progress:${p * 3.6}deg">
               <strong>${p}%</strong>
             </div>
-
             <p>
-              <b>
-                ${data.pathway.filter(x => x.done).length}
-                of ${data.pathway.length} steps completed
-              </b>
-              <br>
+              <b>${data.pathway.filter(item => item.done).length}
+              of ${data.pathway.length} steps completed</b><br>
               These are preparation steps only. Completing them does not mean a qualification has been officially recognised.
             </p>
-
           </div>
-
         </div>
 
-
         <div class="panel">
-
           <div class="panel-head">
             <h3>Recent qualifications</h3>
-
-            <button class="action-link" data-page="education">
-              Manage →
-            </button>
+            <button class="action-link" data-page="education">Manage →</button>
           </div>
 
           ${
             data.education.length
               ? `<div class="record-list">
-                  ${data.education.slice(0, 3).map(x => `
+                  ${data.education.slice(0, 3).map(item => `
                     <div class="record-row">
-
                       <div class="record-icon">▤</div>
-
                       <div>
-                        <b>${esc(x.qualification)}</b>
-                        <small>
-                          ${esc(x.institution)} · ${esc(x.year)}
-                        </small>
+                        <b>${esc(item.qualification)}</b>
+                        <small>${esc(item.institution)} · ${esc(item.year)}</small>
                       </div>
-
-                      <div class="row-end">
-                        ${tag(x.status)}
-                      </div>
-
+                      <div class="row-end">${tag(item.status)}</div>
                     </div>
                   `).join("")}
                 </div>`
               : emptyState("Add your first qualification.")
           }
-
         </div>
-
       </div>
 
-
       <div>
-
         <div class="panel">
-
-          <div class="panel-head">
-            <h3>Quick actions</h3>
-          </div>
-
+          <div class="panel-head"><h3>Quick actions</h3></div>
           <div class="quick-actions">
-
-            <button class="quick-action" data-action="add-education">
-              <span>＋</span>
-              Add qualification
-            </button>
-
-            <button class="quick-action" data-action="add-skill">
-              <span>✳</span>
-              Add a skill
-            </button>
-
-            <button class="quick-action" data-action="add-evidence">
-              <span>⌁</span>
-              Add evidence
-            </button>
-
-            <button class="quick-action" data-page="passport">
-              <span>▧</span>
-              View passport
-            </button>
-
+            <button class="quick-action" data-action="add-education"><span>＋</span>Add qualification</button>
+            <button class="quick-action" data-action="add-skill"><span>✳</span>Add a skill</button>
+            <button class="quick-action" data-action="add-evidence"><span>⌁</span>Add evidence</button>
+            <button class="quick-action" data-page="passport"><span>▧</span>View passport</button>
           </div>
-
         </div>
 
-
         <div class="panel">
-
-          <div class="panel-head">
-            <h3>Suggested next steps</h3>
-          </div>
-
+          <div class="panel-head"><h3>Suggested next steps</h3></div>
           <div class="task-list">
-
-            ${data.pathway.slice(0, 3).map(x => `
-              <div class="task ${x.done ? "done" : ""}">
-
-                <span class="task-check">
-                  ${x.done ? "✓" : ""}
-                </span>
-
+            ${data.pathway.slice(0, 3).map(item => `
+              <div class="task ${item.done ? "done" : ""}">
+                <span class="task-check">${item.done ? "✓" : ""}</span>
                 <div>
-                  ${esc(x.title)}
-
-                  <small>
-                    ${x.done
-                      ? "Marked complete"
-                      : "You can update this in your pathway"}
-                  </small>
+                  <b>${esc(item.title)}</b>
+                  <small>${item.done ? "Marked complete" : "You can update this in your pathway"}</small>
                 </div>
-
               </div>
             `).join("")}
-
           </div>
-
         </div>
-
 
         <div class="notice">
           <b>Important:</b>
-          TalentPath is not a credential evaluation service.
-          Always confirm recognition requirements directly with
-          the relevant Kenyan authority or professional regulator.
+          TalentPath is not a credential evaluation service. Always confirm recognition requirements directly with the relevant Kenyan authority or professional regulator.
         </div>
-
       </div>
-
     </div>
   `;
 }
 
+/* =========================================================
+   7. PROFILE PAGE
+========================================================= */
 
-/* =====================================
-   PROFILE PAGE
-===================================== */
-
-function renderProfile(el) {
+function renderProfile(element) {
   const p = data.profile;
 
-  el.innerHTML = `
+  element.innerHTML = `
     <div class="panel">
-
-      <div class="panel-head">
-        <h3>Personal and professional details</h3>
-      </div>
+      <div class="panel-head"><h3>Personal and professional details</h3></div>
 
       <form id="profileForm">
-
         <div class="form-grid">
-
           ${field("Full name", "name", p.name, "text", false)}
-
           ${field("Professional title", "title", p.title)}
-
           ${field("Location", "location", p.location)}
-
           ${field("Email address", "email", p.email, "email")}
-
-          ${field("Phone (optional)", "phone", p.phone)}
+          ${field("Phone (optional)", "phone", p.phone, "text", false)}
 
           <div class="field full">
-
-            <label for="summary">
-              Professional summary
-            </label>
-
-            <textarea
-              id="summary"
-              name="summary"
-              placeholder="Briefly describe your experience, strengths and career goals"
-            >${esc(p.summary)}</textarea>
-
+            <label for="summary">Professional summary</label>
+            <textarea id="summary" name="summary">${esc(p.summary)}</textarea>
           </div>
-
         </div>
 
         <p class="form-note">
@@ -578,80 +556,55 @@ function renderProfile(el) {
           Do not enter asylum case details, passport numbers or other sensitive identity information.
         </p>
 
-        <button class="btn btn-primary" type="submit">
-          Save profile
-        </button>
-
+        <button class="btn btn-primary" type="submit">Save profile</button>
       </form>
-
     </div>
   `;
 
-  document.getElementById("profileForm").addEventListener("submit", e => {
-    e.preventDefault();
+  document.getElementById("profileForm").addEventListener("submit", event => {
+    event.preventDefault();
 
-    const fd = new FormData(e.currentTarget);
+    const formData = new FormData(event.currentTarget);
 
-    for (const [k, v] of fd.entries()) {
-      data.profile[k] = v.trim();
+    for (const [key, value] of formData.entries()) {
+      data.profile[key] = value.trim();
     }
 
     saveData();
-
     renderPage("profile");
-
     notify("Profile saved on this device.");
   });
 }
 
-
-function field(label, name, value = "", type = "text", required = true, placeholder = "") {
+function field(label, name, value = "", type = "text", required = true) {
   return `
     <div class="field">
-
-      <label for="${name}">
-        ${label}${required ? " *" : ""}
-      </label>
-
+      <label for="${name}">${label}${required ? " *" : ""}</label>
       <input
         id="${name}"
         name="${name}"
         type="${type}"
         value="${esc(value)}"
-        placeholder="${esc(placeholder)}"
         ${required ? "required" : ""}
       >
-
     </div>
   `;
 }
 
+/* =========================================================
+   8. EDUCATION PAGE
+========================================================= */
 
-/* =====================================
-   EDUCATION PAGE
-===================================== */
-
-function renderEducation(el) {
-  el.innerHTML = `
+function renderEducation(element) {
+  element.innerHTML = `
     <div class="section-toolbar">
-
-      <p>
-        List qualifications and learning experiences you want to include.
-      </p>
-
-      <button class="btn btn-primary btn-small" data-action="add-education">
-        ＋ Add qualification
-      </button>
-
+      <p>List qualifications and learning experiences you want to include.</p>
+      <button class="btn btn-primary btn-small" data-action="add-education">＋ Add qualification</button>
     </div>
 
-
     <div class="panel">
-
       <div class="table-scroll">
-
         <table class="data-table">
-
           <thead>
             <tr>
               <th>QUALIFICATION</th>
@@ -662,55 +615,27 @@ function renderEducation(el) {
               <th></th>
             </tr>
           </thead>
-
           <tbody>
-
             ${
               data.education.length
-                ? data.education.map(x => `
+                ? data.education.map(item => `
                     <tr>
-
+                      <td><b>${esc(item.qualification)}</b></td>
+                      <td>${esc(item.institution)}</td>
+                      <td>${esc(item.country)}</td>
+                      <td>${esc(item.year)}</td>
+                      <td>${tag(item.status)}</td>
                       <td>
-                        <b>${esc(x.qualification)}</b>
+                        <button class="action-link" data-delete="education" data-id="${item.id}">Remove</button>
                       </td>
-
-                      <td>${esc(x.institution)}</td>
-
-                      <td>${esc(x.country)}</td>
-
-                      <td>${esc(x.year)}</td>
-
-                      <td>${tag(x.status)}</td>
-
-                      <td>
-                        <button
-                          class="action-link"
-                          data-delete="education"
-                          data-id="${x.id}"
-                        >
-                          Remove
-                        </button>
-                      </td>
-
                     </tr>
                   `).join("")
-                : `
-                    <tr>
-                      <td colspan="6">
-                        ${emptyState("No qualifications added yet.")}
-                      </td>
-                    </tr>
-                  `
+                : `<tr><td colspan="6">${emptyState("No qualifications added yet.")}</td></tr>`
             }
-
           </tbody>
-
         </table>
-
       </div>
-
     </div>
-
 
     <p class="form-note">
       A record marked “Self-reported” is information entered by the candidate.
@@ -719,406 +644,239 @@ function renderEducation(el) {
   `;
 }
 
+/* =========================================================
+   9. SKILLS PAGE
+========================================================= */
 
-/* =====================================
-   SKILLS PAGE
-===================================== */
-
-function renderSkills(el) {
-  el.innerHTML = `
+function renderSkills(element) {
+  element.innerHTML = `
     <div class="section-toolbar">
-
-      <p>
-        Add technical, professional and transferable skills.
-      </p>
-
-      <button class="btn btn-primary btn-small" data-action="add-skill">
-        ＋ Add skill
-      </button>
-
+      <p>Add technical, professional and transferable skills.</p>
+      <button class="btn btn-primary btn-small" data-action="add-skill">＋ Add skill</button>
     </div>
 
-
     <div class="panel">
-
       <div class="record-list">
-
         ${
           data.skills.length
-            ? data.skills.map(x => `
+            ? data.skills.map(item => `
                 <div class="record-row">
-
                   <div class="record-icon">✳</div>
-
                   <div>
-
-                    <b>${esc(x.name)}</b>
-
+                    <b>${esc(item.name)}</b>
                     <small>
-                      ${esc(x.level)} ·
-                      ${esc(x.years || "—")} years experience ·
-                      ${esc(x.description || "")}
+                      ${esc(item.level)} · ${esc(item.years || "—")} years experience ·
+                      ${esc(item.description || "")}
                     </small>
-
+                    <small>
+                      ${
+                        item.assessmentPassed
+                          ? '<span class="tag reviewed">Demo assessment passed</span>'
+                          : '<span class="tag pending">Self-reported</span>'
+                      }
+                    </small>
                   </div>
-
                   <div class="row-end">
-
-                    <button
-                      class="action-link"
-                      data-delete="skills"
-                      data-id="${x.id}"
-                    >
-                      Remove
-                    </button>
-
+                    <button class="action-link" data-delete="skills" data-id="${item.id}">Remove</button>
                   </div>
-
                 </div>
               `).join("")
             : emptyState("Add skills you would like to demonstrate.")
         }
-
       </div>
-
     </div>
+
+    <p class="form-note">
+      A passed TalentPath demonstration assessment is not an external professional certification.
+    </p>
   `;
 }
 
+/* =========================================================
+   10. EVIDENCE PAGE
+========================================================= */
 
-/* =====================================
-   EVIDENCE PAGE
-===================================== */
-
-function renderEvidence(el) {
-  el.innerHTML = `
+function renderEvidence(element) {
+  element.innerHTML = `
     <div class="notice">
-
       <b>Evidence privacy:</b>
       This prototype stores only the details and links you enter in this browser.
-      It does not upload files to a secure server.
-      Do not add confidential documents or sensitive personal information.
-
+      It does not upload files to a secure server. Do not add confidential documents or sensitive personal information.
     </div>
-
 
     <div class="section-toolbar">
-
-      <p>
-        Record certificates, work samples, references or portfolio links.
-      </p>
-
-      <button class="btn btn-primary btn-small" data-action="add-evidence">
-        ＋ Add evidence
-      </button>
-
+      <p>Record certificates, work samples, references or portfolio links.</p>
+      <button class="btn btn-primary btn-small" data-action="add-evidence">＋ Add evidence</button>
     </div>
 
-
     <div class="panel">
-
       <div class="record-list">
-
         ${
           data.evidence.length
-            ? data.evidence.map(x => `
+            ? data.evidence.map(item => `
                 <div class="record-row">
-
                   <div class="record-icon">⌁</div>
-
                   <div>
-
-                    <b>${esc(x.title)}</b>
-
+                    <b>${esc(item.title)}</b>
                     <small>
-                      ${esc(x.type)}
-                      ${x.url ? " · " + esc(x.url) : ""}
-                      <br>
-                      ${esc(x.notes || "")}
+                      ${esc(item.type)}
+                      ${item.url ? " · " + esc(item.url) : ""}
+                      <br>${esc(item.notes || "")}
                     </small>
-
                   </div>
-
                   <div class="row-end">
-
-                    ${tag(x.status)}
-
+                    ${tag(item.status)}
                     <br>
-
-                    <button
-                      class="action-link"
-                      data-delete="evidence"
-                      data-id="${x.id}"
-                    >
-                      Remove
-                    </button>
-
+                    <button class="action-link" data-delete="evidence" data-id="${item.id}">Remove</button>
                   </div>
-
                 </div>
               `).join("")
             : emptyState("No evidence records yet.")
         }
-
       </div>
-
     </div>
   `;
 }
 
+/* =========================================================
+   11. RECOGNITION PATHWAY PAGE
+========================================================= */
 
-/* =====================================
-   RECOGNITION PATHWAY PAGE
-===================================== */
-
-function renderPathway(el) {
+function renderPathway(element) {
   const p = progress();
 
-  el.innerHTML = `
+  element.innerHTML = `
     <div class="panel">
-
       <div class="panel-head">
-
         <div>
-
           <h3>Your preparation checklist</h3>
-
-          <p class="small-muted">
-            Tick a step when you have completed it.
-          </p>
-
+          <p class="small-muted">Tick a step when you have completed it.</p>
         </div>
-
-        <div class="tag">
-          ${p}% complete
-        </div>
-
+        <div class="tag">${p}% complete</div>
       </div>
-
 
       <div class="pathway-list">
-
-        ${data.pathway.map(x => `
-          <label class="pathway-item ${x.done ? "complete" : ""}">
-
-            <input
-              type="checkbox"
-              data-pathway="${x.id}"
-              ${x.done ? "checked" : ""}
-            >
-
+        ${data.pathway.map(item => `
+          <label class="pathway-item ${item.done ? "complete" : ""}">
+            <input type="checkbox" data-pathway="${item.id}" ${item.done ? "checked" : ""}>
             <span>
-
-              <b>${esc(x.title)}</b>
-
-              <p>${esc(x.description)}</p>
-
+              <b>${esc(item.title)}</b>
+              <p>${esc(item.description)}</p>
             </span>
-
           </label>
         `).join("")}
-
       </div>
-
     </div>
 
-
     <div class="notice">
-
       <b>Kenya-specific reminder:</b>
       The correct route depends on the qualification and profession.
-      For foreign academic qualifications, check the Commission for
-      University Education (CUE) guidance where applicable.
+      For foreign academic qualifications, check the Commission for University Education (CUE) guidance where applicable.
       Regulated professions may have their own councils or boards.
-      Confirm the latest requirements with the relevant official body;
-      this checklist is general guidance, not a determination of eligibility.
-
+      Confirm the latest requirements with the relevant official body.
+      This checklist is general guidance, not a determination of eligibility.
     </div>
   `;
 }
 
+/* =========================================================
+   12. SKILLS PASSPORT PAGE
+========================================================= */
 
-/* =====================================
-   SKILLS PASSPORT PAGE
-===================================== */
-
-function renderPassport(el) {
+function renderPassport(element) {
   const p = data.profile;
 
-  el.innerHTML = `
+  element.innerHTML = `
     <div class="notice">
-
       <b>Demo Skills Passport:</b>
       This is a candidate-created summary, not an official credential,
       certificate, professional licence or verified assessment.
-      Items are shown as self-reported unless an authorised reviewer
-      verifies them outside this prototype.
-
     </div>
 
-
     <div class="passport-sheet" id="passportPrint">
-
       <div class="passport-sheet-top">
-
         <div>
-
-          <div class="eyebrow">
-            TALENTPATH · SKILLS PASSPORT
-          </div>
-
+          <div class="eyebrow">TALENTPATH · SKILLS PASSPORT</div>
           <h2>${esc(p.name || "Candidate name")}</h2>
-
-          <p>
-            ${esc(p.title || "Professional profile")} ·
-            ${esc(p.location || "")}
-          </p>
-
+          <p>${esc(p.title || "Professional profile")} · ${esc(p.location || "")}</p>
         </div>
-
-        <span class="status-pill status-demo">
-          CANDIDATE SUMMARY
-        </span>
-
+        <span class="status-pill status-demo">CANDIDATE SUMMARY</span>
       </div>
 
-
       <div class="passport-sheet-body">
-
         <div class="passport-block">
-
           <h4>PROFESSIONAL SUMMARY</h4>
-
           <p>${esc(p.summary || "No summary added yet.")}</p>
-
         </div>
 
-
         <div class="passport-block">
-
           <h4>CONTACT</h4>
-
-          <p>
-            ${esc(p.email || "")}
-            ${p.phone ? " · " + esc(p.phone) : ""}
-          </p>
-
+          <p>${esc(p.email || "")} ${p.phone ? " · " + esc(p.phone) : ""}</p>
         </div>
 
-
         <div class="passport-block">
-
-          <h4>
-            EDUCATION & QUALIFICATIONS (${data.education.length})
-          </h4>
-
+          <h4>EDUCATION & QUALIFICATIONS (${data.education.length})</h4>
           ${
             data.education.length
-              ? data.education.map(x => `
-                  <p>
-                    <b>${esc(x.qualification)}</b> —
-                    ${esc(x.institution)},
-                    ${esc(x.country)}
-                    (${esc(x.year)}) ·
-                    ${esc(x.status)}
-                  </p>
-                `).join("<br>")
+              ? data.education.map(item => `
+                  <p><b>${esc(item.qualification)}</b> — ${esc(item.institution)},
+                  ${esc(item.country)} (${esc(item.year)}) · ${esc(item.status)}</p>
+                `).join("")
               : "<p>No qualifications recorded.</p>"
           }
-
         </div>
 
-
         <div class="passport-block">
-
           <h4>SKILLS (${data.skills.length})</h4>
-
           <div class="passport-tags">
-
             ${
               data.skills.length
-                ? data.skills.map(x => `
-                    <span>
-                      ${esc(x.name)} · ${esc(x.level)}
-                    </span>
-                  `).join("")
+                ? data.skills.map(item => `<span>${esc(item.name)} · ${esc(item.level)}</span>`).join("")
                 : "<p>No skills recorded.</p>"
             }
-
           </div>
-
         </div>
 
-
         <div class="passport-block">
-
           <h4>EVIDENCE RECORDS (${data.evidence.length})</h4>
-
           ${
             data.evidence.length
-              ? data.evidence.map(x => `
-                  <p>
-                    <b>${esc(x.title)}</b> —
-                    ${esc(x.type)} ·
-                    ${esc(x.status)}
-                  </p>
+              ? data.evidence.map(item => `
+                  <p><b>${esc(item.title)}</b> — ${esc(item.type)} · ${esc(item.status)}</p>
                 `).join("")
               : "<p>No evidence recorded.</p>"
           }
-
         </div>
-
 
         <div class="passport-block">
-
           <h4>RECOGNITION PREPARATION</h4>
-
           <p>
-            ${data.pathway.filter(x => x.done).length}
-            of ${data.pathway.length}
-            general preparation steps marked complete
-            (${progress()}%).
+            ${data.pathway.filter(item => item.done).length} of ${data.pathway.length}
+            general preparation steps marked complete (${progress()}%).
             This does not indicate official recognition.
           </p>
-
         </div>
-
       </div>
-
     </div>
 
-
     <div class="hero-actions" style="margin-top:17px;justify-content:center">
-
-      <button class="btn btn-primary" id="printPassport">
-        Print / Save as PDF
-      </button>
-
-      <button class="btn btn-outline" id="exportPassport">
-        Export data (JSON)
-      </button>
-
+      <button class="btn btn-primary" id="printPassport">Print / Save as PDF</button>
+      <button class="btn btn-outline" id="exportPassport">Export data (JSON)</button>
     </div>
   `;
 
-  document.getElementById("printPassport").addEventListener("click", () => {
-    window.print();
-  });
-
+  document.getElementById("printPassport").addEventListener("click", () => window.print());
   document.getElementById("exportPassport").addEventListener("click", exportData);
 }
 
-
-/* =====================================
-   ADD RECORD MODAL
-===================================== */
+/* =========================================================
+   13. ADD RECORD MODAL
+========================================================= */
 
 function openModal(kind) {
   const configs = {
-
     education: {
       title: "Add a qualification",
-
       fields: [
         ["qualification", "Qualification name", "text"],
         ["institution", "Institution", "text"],
@@ -1130,7 +888,6 @@ function openModal(kind) {
 
     skills: {
       title: "Add a skill",
-
       fields: [
         ["name", "Skill name", "text"],
         ["level", "Proficiency level", "select", ["Beginner", "Intermediate", "Advanced", "Expert"]],
@@ -1141,7 +898,6 @@ function openModal(kind) {
 
     evidence: {
       title: "Add an evidence record",
-
       fields: [
         ["title", "Evidence title", "text"],
         ["type", "Evidence type", "select", ["Certificate", "Portfolio link", "Work sample", "Reference", "Transcript", "Other"]],
@@ -1150,38 +906,24 @@ function openModal(kind) {
         ["status", "Record status", "select", ["Self-reported", "Submitted"]]
       ]
     }
-
   };
 
-  const cfg = configs[kind];
+  const config = configs[kind];
+  if (!config) return;
 
-  if (!cfg) return;
-
-  document.getElementById("modalTitle").textContent = cfg.title;
+  document.getElementById("modalTitle").textContent = config.title;
 
   document.getElementById("modalBody").innerHTML = `
     <form id="recordForm">
-
       <div class="form-grid">
-
-        ${cfg.fields.map(([name, label, type, options]) => {
-
+        ${config.fields.map(([name, label, type, options]) => {
           if (type === "select") {
             return `
               <div class="field">
-
-                <label for="m_${name}">
-                  ${label} *
-                </label>
-
-                <select
-                  id="m_${name}"
-                  name="${name}"
-                  required
-                >
-                  ${options.map(o => `<option>${o}</option>`).join("")}
+                <label for="m_${name}">${label} *</label>
+                <select id="m_${name}" name="${name}" required>
+                  ${options.map(option => `<option>${esc(option)}</option>`).join("")}
                 </select>
-
               </div>
             `;
           }
@@ -1189,154 +931,770 @@ function openModal(kind) {
           if (type === "textarea") {
             return `
               <div class="field full">
-
-                <label for="m_${name}">
-                  ${label}
-                </label>
-
-                <textarea
-                  id="m_${name}"
-                  name="${name}"
-                ></textarea>
-
+                <label for="m_${name}">${label}</label>
+                <textarea id="m_${name}" name="${name}"></textarea>
               </div>
             `;
           }
 
+          const optional = ["url", "years"].includes(name);
+
           return `
-            <div class="field ${name === "notes" ? "full" : ""}">
-
-              <label for="m_${name}">
-                ${label}
-                ${["url", "years", "description"].includes(name) ? "" : " *"}
-              </label>
-
+            <div class="field">
+              <label for="m_${name}">${label}${optional ? "" : " *"}</label>
               <input
                 id="m_${name}"
                 name="${name}"
                 type="${type}"
-                ${["url", "years", "description"].includes(name) ? "" : "required"}
+                ${optional ? "" : "required"}
               >
-
             </div>
           `;
-
         }).join("")}
-
       </div>
-
 
       <div class="modal-actions">
-
-        <button
-          type="button"
-          class="btn btn-outline"
-          id="cancelModal"
-        >
-          Cancel
-        </button>
-
-        <button
-          class="btn btn-primary"
-          type="submit"
-        >
-          Save record
-        </button>
-
+        <button type="button" class="btn btn-outline" id="cancelModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save record</button>
       </div>
-
     </form>
   `;
 
   document.getElementById("modalBackdrop").classList.remove("hidden");
-
   document.getElementById("cancelModal").onclick = closeModal;
 
-  document.getElementById("recordForm").onsubmit = e => {
-    e.preventDefault();
+  document.getElementById("recordForm").onsubmit = event => {
+    event.preventDefault();
 
-    const obj = Object.fromEntries(
-      new FormData(e.currentTarget).entries()
-    );
+    const object = Object.fromEntries(new FormData(event.currentTarget).entries());
+    object.id = Date.now();
 
-    obj.id = Date.now();
-
-    if (kind === "education" && !obj.status) {
-      obj.status = "Self-reported";
+    if (kind === "education" || kind === "evidence") {
+      object.status = object.status || "Self-reported";
     }
 
-    if (kind === "evidence" && !obj.status) {
-      obj.status = "Self-reported";
-    }
-
-    data[kind].push(obj);
+    data[kind].push(object);
 
     saveData();
-
     closeModal();
-
     renderPage(currentPage);
-
     notify("Record added successfully.");
   };
 }
 
-
 function closeModal() {
-  document.getElementById("modalBackdrop").classList.add("hidden");
+  document.getElementById("modalBackdrop")?.classList.add("hidden");
 }
 
-
-/* =====================================
-   EXPORT DATA
-===================================== */
+/* =========================================================
+   14. EXPORT DATA
+========================================================= */
 
 function exportData() {
-  const blob = new Blob(
-    [
-      JSON.stringify(
-        {
-          product: "TalentPath demo Skills Passport",
-          exportedAt: new Date().toISOString(),
-          notice: "Candidate-entered demonstration data; not official verification.",
-          ...data
-        },
-        null,
-        2
-      )
-    ],
-    {
-      type: "application/json"
-    }
-  );
+  const blob = new Blob([
+    JSON.stringify({
+      product: "TalentPath demo Skills Passport",
+      exportedAt: new Date().toISOString(),
+      notice: "Candidate-entered demonstration data; not official verification.",
+      ...data
+    }, null, 2)
+  ], { type: "application/json" });
 
   const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
 
-  const a = document.createElement("a");
-
-  a.href = url;
-  a.download = "talentpath-skills-passport.json";
-
-  a.click();
+  link.href = url;
+  link.download = "talentpath-skills-passport.json";
+  link.click();
 
   URL.revokeObjectURL(url);
-
   notify("Your data export has been prepared.");
 }
 
+/* =========================================================
+   15. SKILLS ASSESSMENT QUESTIONS
+========================================================= */
 
-/* =====================================
-   MAIN CLICK EVENT LISTENER
-===================================== */
+const assessmentQuestions = {
+  digital: [
+    {
+      question: "Which application is commonly used to create spreadsheets?",
+      options: ["Microsoft Excel", "Microsoft Paint", "VLC Player", "Calculator"],
+      answer: 0
+    },
+    {
+      question: "What is a strong password?",
+      options: ["123456", "Your first name", "A unique mix of letters, numbers and symbols", "Your birthday"],
+      answer: 2
+    },
+    {
+      question: "What should you do before opening an unknown email attachment?",
+      options: ["Open it immediately", "Check the sender and whether it is expected", "Forward it to everyone", "Disable security settings"],
+      answer: 1
+    },
+    {
+      question: "Which tool is commonly used for online meetings?",
+      options: ["Zoom", "Notepad", "Paint", "File Explorer"],
+      answer: 0
+    }
+  ],
 
-document.addEventListener("click", e => {
+  communication: [
+    {
+      question: "What is active listening?",
+      options: ["Interrupting frequently", "Paying attention and checking understanding", "Ignoring the speaker", "Changing the subject"],
+      answer: 1
+    },
+    {
+      question: "What is a professional response to feedback?",
+      options: ["Become defensive", "Ignore it", "Listen and consider how to improve", "Blame another person"],
+      answer: 2
+    },
+    {
+      question: "What should a clear work email include?",
+      options: ["A useful subject and clear message", "Only emojis", "No explanation", "Unrelated information"],
+      answer: 0
+    },
+    {
+      question: "If instructions are unclear, what should you do?",
+      options: ["Guess without asking", "Ask a respectful clarifying question", "Ignore the task", "Blame your colleague"],
+      answer: 1
+    }
+  ]
+};
 
-  /* Dashboard and home navigation */
+function startAssessment(type) {
+  const questions = assessmentQuestions[type];
+  if (!questions) return;
 
-  const view = e.target.closest("[data-view]");
+  const title = type === "digital" ? "Digital skills assessment" : "Communication skills assessment";
+
+  document.getElementById("modalTitle").textContent = title;
+
+  document.getElementById("modalBody").innerHTML = `
+    <form id="assessmentForm">
+      <p class="form-note">
+        Answer all four questions. A score of 3 out of 4 is a pass in this demonstration.
+        This is a practice assessment, not an independent professional certification.
+      </p>
+
+      ${questions.map((question, index) => `
+        <div class="panel" style="margin-bottom:14px">
+          <b>${index + 1}. ${esc(question.question)}</b>
+
+          <div class="task-list">
+            ${question.options.map((option, optionIndex) => `
+              <label class="pathway-item">
+                <input
+                  type="radio"
+                  name="question${index}"
+                  value="${optionIndex}"
+                  required
+                >
+                <span>${esc(option)}</span>
+              </label>
+            `).join("")}
+          </div>
+        </div>
+      `).join("")}
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" id="cancelModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Submit answers</button>
+      </div>
+    </form>
+  `;
+
+  document.getElementById("modalBackdrop").classList.remove("hidden");
+  document.getElementById("cancelModal").onclick = closeModal;
+
+  document.getElementById("assessmentForm").onsubmit = event => {
+    event.preventDefault();
+
+    const formData = new FormData(event.currentTarget);
+    let score = 0;
+
+    questions.forEach((question, index) => {
+      if (Number(formData.get(`question${index}`)) === question.answer) {
+        score++;
+      }
+    });
+
+    const passed = score >= 3;
+
+    const result = {
+      id: Date.now(),
+      type,
+      score,
+      total: questions.length,
+      passed,
+      date: new Date().toISOString()
+    };
+
+    data.assessments.push(result);
+
+    if (passed) {
+      const skillName = type === "digital" ? "Digital skills" : "Communication";
+      const existingSkill = data.skills.find(skill =>
+        canonicalSkill(skill.name) === canonicalSkill(skillName)
+      );
+
+      if (existingSkill) {
+        existingSkill.assessmentPassed = true;
+        existingSkill.assessmentScore = score;
+      } else {
+        data.skills.push({
+          id: Date.now() + 1,
+          name: skillName,
+          level: "Intermediate",
+          years: "0",
+          description: "Demonstrated in a TalentPath practice assessment.",
+          assessmentPassed: true,
+          assessmentScore: score
+        });
+      }
+    }
+
+    saveData();
+    closeModal();
+    renderPage("assessment");
+
+    notify(passed ? "Practice assessment passed!" : "Assessment submitted. You can try again.");
+  };
+}
+
+/* =========================================================
+   16. ASSESSMENT RESULTS
+========================================================= */
+
+function renderAssessmentResults() {
+  const container = document.getElementById("assessmentResults");
+  if (!container) return;
+
+  container.innerHTML = `
+    <div class="panel">
+      <div class="panel-head"><h3>Your assessment history</h3></div>
+
+      ${
+        data.assessments.length
+          ? `<div class="record-list">
+              ${[...data.assessments].reverse().map(item => `
+                <div class="record-row">
+                  <div class="record-icon">✳</div>
+                  <div>
+                    <b>${item.type === "digital" ? "Digital skills" : "Communication skills"}</b>
+                    <small>${formatDate(item.date)} · Score: ${item.score}/${item.total}</small>
+                  </div>
+                  <div class="row-end">
+                    ${item.passed
+                      ? '<span class="tag reviewed">Demo assessment passed</span>'
+                      : '<span class="tag pending">Not passed</span>'}
+                  </div>
+                </div>
+              `).join("")}
+            </div>`
+          : emptyState("You have not completed an assessment yet.")
+      }
+
+      <p class="form-note">
+        These are TalentPath practice assessment results. They are not third-party verified qualifications.
+      </p>
+    </div>
+  `;
+}
+
+/* =========================================================
+   17. EVIDENCE VERIFICATION
+========================================================= */
+
+function renderVerification() {
+  const pending = data.evidence.filter(item =>
+    ["Submitted", "Self-reported", "Pending"].includes(item.status)
+  ).length;
+
+  const approved = data.evidence.filter(item => item.status === "Approved").length;
+
+  const attention = data.evidence.filter(item => item.status === "Needs attention").length;
+
+  setText("pendingEvidenceCount", pending);
+  setText("approvedEvidenceCount", approved);
+  setText("rejectedEvidenceCount", attention);
+
+  const list = document.getElementById("verificationList");
+  if (!list) return;
+
+  list.innerHTML = data.evidence.length
+    ? data.evidence.map(item => `
+        <div class="record-row">
+          <div class="record-icon">⌁</div>
+          <div>
+            <b>${esc(item.title)}</b>
+            <small>${esc(item.type)} · ${esc(item.notes || "")}</small>
+          </div>
+          <div class="row-end">${tag(item.status)}</div>
+        </div>
+      `).join("")
+    : emptyState("There are no evidence records yet.");
+}
+
+function renderEvidenceReview() {
+  const list = document.getElementById("evidenceReviewList");
+  if (!list) return;
+
+  list.innerHTML = data.evidence.length
+    ? data.evidence.map(item => `
+        <div class="record-row">
+          <div class="record-icon">⌁</div>
+          <div>
+            <b>${esc(item.title)}</b>
+            <small>${esc(item.type)} · ${esc(item.notes || "")}</small>
+            <small>Current status: ${esc(item.status)}</small>
+          </div>
+          <div class="row-end">
+            <button class="btn btn-primary btn-small"
+              data-review="approved" data-id="${item.id}">Approve (demo)</button>
+            <button class="btn btn-outline btn-small"
+              data-review="attention" data-id="${item.id}">Needs attention</button>
+          </div>
+        </div>
+      `).join("")
+    : emptyState("There are no evidence records to review.");
+}
+
+function updateEvidenceStatus(id, status) {
+  const item = data.evidence.find(record => record.id === id);
+  if (!item) return;
+
+  item.status = status;
+  item.reviewedAt = new Date().toISOString();
+
+  saveData();
+  renderPage(currentPage);
+  notify("Evidence status updated in this demonstration.");
+}
+
+/* =========================================================
+   18. BRIDGING SUPPORT REQUESTS
+========================================================= */
+
+function renderBridgingRequests() {
+  const list = document.getElementById("bridgingRequestsList");
+  if (!list) return;
+
+  list.innerHTML = data.bridgingRequests.length
+    ? [...data.bridgingRequests].reverse().map(item => `
+        <div class="record-row">
+          <div class="record-icon">↗</div>
+          <div>
+            <b>${esc(item.type)}</b>
+            <small>${esc(item.reason)}</small>
+            <small>${formatDate(item.date)}</small>
+          </div>
+          <div class="row-end">${tag(item.status)}</div>
+        </div>
+      `).join("")
+    : emptyState("No bridging support requests have been recorded.");
+}
+
+/* =========================================================
+   19. WORK-READINESS CHECKLIST
+========================================================= */
+
+function renderReadiness() {
+  const keys = ["registration", "kra", "payment", "permit", "contract"];
+  const percentage = readinessPercentage();
+
+  keys.forEach(key => {
+    const checkbox = document.querySelector(`[data-readiness="${key}"]`);
+    if (checkbox) checkbox.checked = Boolean(data.readiness[key]);
+  });
+
+  const progressElement = document.getElementById("readinessProgress");
+
+  if (progressElement) {
+    progressElement.innerHTML = `
+      <div class="progress-row">
+        <div class="progress-ring" style="--progress:${percentage * 3.6}deg">
+          <strong>${percentage}%</strong>
+        </div>
+        <p><b>${keys.filter(key => data.readiness[key]).length} of 5 items marked complete</b></p>
+      </div>
+    `;
+  }
+
+  setText("readinessPercentage", `${percentage}%`);
+}
+
+/* =========================================================
+   20. OPPORTUNITIES
+========================================================= */
+
+function renderOpportunities() {
+  const list = document.getElementById("opportunitiesList");
+  if (!list) return;
+
+  list.innerHTML = data.opportunities.length
+    ? [...data.opportunities].reverse().map(item => `
+        <div class="record-row">
+          <div class="record-icon">↗</div>
+          <div>
+            <b>${esc(item.title)}</b>
+            <small>${esc(item.type)} · Skills: ${esc(item.skills)}</small>
+            <small>${esc(item.description)}</small>
+          </div>
+          <div class="row-end">
+            <span class="tag">${esc(item.type)}</span>
+          </div>
+        </div>
+      `).join("")
+    : emptyState("No opportunities have been posted in this demonstration yet.");
+}
+
+/* =========================================================
+   21. SKILL MATCHING
+========================================================= */
+
+function canonicalSkill(value = "") {
+  const text = String(value).toLowerCase().trim();
+
+  const groups = [
+    {
+      name: "communication",
+      words: ["communication", "communications", "people skills", "interpersonal skills", "customer service"]
+    },
+    {
+      name: "data analysis",
+      words: ["data analysis", "data analytics", "spreadsheets", "spreadsheet", "excel", "reporting"]
+    },
+    {
+      name: "programming",
+      words: ["programming", "software development", "coding", "web development", "javascript", "python"]
+    },
+    {
+      name: "project coordination",
+      words: ["project management", "project coordination", "project coordinator", "project planning"]
+    },
+    {
+      name: "digital skills",
+      words: ["digital skills", "computer skills", "digital literacy", "computer literacy"]
+    }
+  ];
+
+  for (const group of groups) {
+    if (group.words.some(word => text.includes(word))) {
+      return group.name;
+    }
+  }
+
+  return text;
+}
+
+function splitRequiredSkills(value = "") {
+  return String(value)
+    .split(/[,;\n]/)
+    .map(skill => canonicalSkill(skill))
+    .filter(Boolean);
+}
+
+function skillMatchPercent(requiredText, candidateSkills = data.skills) {
+  const required = [...new Set(splitRequiredSkills(requiredText))];
+
+  if (!required.length) return 0;
+
+  const candidate = candidateSkills.map(skill => canonicalSkill(skill.name));
+
+  const matched = required.filter(skill =>
+    candidate.some(candidateSkill =>
+      candidateSkill === skill ||
+      candidateSkill.includes(skill) ||
+      skill.includes(candidateSkill)
+    )
+  );
+
+  return Math.round(matched.length / required.length * 100);
+}
+
+function candidateIsWorkReady() {
+  return Object.values(data.readiness).every(Boolean);
+}
+
+function candidateHasAssessment() {
+  return data.skills.some(skill => skill.assessmentPassed === true);
+}
+
+/* =========================================================
+   22. CANDIDATE MATCHING PAGE
+========================================================= */
+
+function renderCandidates() {
+  const list = document.getElementById("candidateResults");
+  if (!list) return;
+
+  const filterInput = document.getElementById("candidateSkillFilter");
+  const verifiedOnly = document.getElementById("verifiedOnly");
+  const workReadyOnly = document.getElementById("workReadyOnly");
+
+  const filter = filterInput?.value || "";
+  const requireAssessment = Boolean(verifiedOnly?.checked);
+  const requireReadiness = Boolean(workReadyOnly?.checked);
+
+  const matchesFilter = !filter || data.skills.some(skill =>
+    canonicalSkill(skill.name).includes(canonicalSkill(filter))
+  );
+
+  const assessmentMatch = !requireAssessment || candidateHasAssessment();
+  const readinessMatch = !requireReadiness || candidateIsWorkReady();
+
+  if (!matchesFilter || !assessmentMatch || !readinessMatch) {
+    list.innerHTML = emptyState("No candidate matches the selected filters.");
+    return;
+  }
+
+  list.innerHTML = `
+    <div class="panel">
+      <div class="record-row">
+        <div class="person-avatar">${esc(initials(data.profile.name))}</div>
+        <div>
+          <b>${esc(data.profile.name)}</b>
+          <small>${esc(data.profile.title)} · ${esc(data.profile.location)}</small>
+          <small>${data.skills.length} skills listed · ${candidateHasAssessment() ? "Practice assessment passed" : "No practice assessment passed"}</small>
+          <small>Work-readiness checklist: ${readinessPercentage()}%</small>
+        </div>
+        <div class="row-end"><span class="tag">Demo candidate</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Opportunity skill matches</h3></div>
+      ${
+        data.opportunities.length
+          ? data.opportunities.map(item => {
+              const percentage = skillMatchPercent(item.skills);
+
+              return `
+                <div class="record-row">
+                  <div class="record-icon">↗</div>
+                  <div>
+                    <b>${esc(item.title)}</b>
+                    <small>${esc(item.type)} · Required skills: ${esc(item.skills)}</small>
+                    <small>Skill match: <b>${percentage}%</b></small>
+                    <div class="progress-row">
+                      <div class="progress-ring" style="--progress:${percentage * 3.6}deg">
+                        <strong>${percentage}%</strong>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join("")
+          : emptyState("Post an opportunity to see skill-match percentages.")
+      }
+    </div>
+
+    <p class="form-note">
+      This page uses only the candidate profile saved in this browser. It is not a live multi-user applicant database.
+      Match percentages compare listed skill names; they do not measure actual ability.
+    </p>
+  `;
+}
+
+/* =========================================================
+   23. EMPLOYER DASHBOARD
+========================================================= */
+
+function renderEmployer() {
+  setText("employerOpportunityCount", data.opportunities.length);
+  setText("employerCandidateCount", 1);
+  setText("employerEvidenceCount", data.evidence.length);
+  setText("employerReadinessCount", `${readinessPercentage()}%`);
+}
+
+/* =========================================================
+   24. VERIFIER DASHBOARD
+========================================================= */
+
+function renderVerifier() {
+  const pending = data.evidence.filter(item =>
+    ["Submitted", "Self-reported", "Pending"].includes(item.status)
+  ).length;
+
+  const approved = data.evidence.filter(item => item.status === "Approved").length;
+  const attention = data.evidence.filter(item => item.status === "Needs attention").length;
+
+  setText("verifierPendingCount", pending);
+  setText("verifierApprovedCount", approved);
+  setText("verifierAttentionCount", attention);
+}
+
+/* =========================================================
+   25. PROGRAMME ADMIN DASHBOARD
+========================================================= */
+
+function renderAdmin() {
+  setText("adminCandidates", 1);
+  setText("adminEvidence", data.evidence.length);
+  setText("adminAssessments", data.assessments.length);
+  setText("adminReadiness", `${readinessPercentage()}%`);
+
+  const sdgList = document.getElementById("adminSdgResults");
+
+  if (sdgList) {
+    sdgList.innerHTML = `
+      <div class="record-row">
+        <div class="record-icon">04</div>
+        <div>
+          <b>SDG 4 — Quality Education</b>
+          <small>${data.assessments.length} practice assessments recorded in this browser.</small>
+        </div>
+      </div>
+
+      <div class="record-row">
+        <div class="record-icon">08</div>
+        <div>
+          <b>SDG 8 — Decent Work and Economic Growth</b>
+          <small>${data.opportunities.length} sample opportunities posted.</small>
+        </div>
+      </div>
+
+      <div class="record-row">
+        <div class="record-icon">10</div>
+        <div>
+          <b>SDG 10 — Reduced Inequalities</b>
+          <small>${data.skills.length} skills listed in the current demonstration profile.</small>
+        </div>
+      </div>
+
+      <div class="record-row">
+        <div class="record-icon">16</div>
+        <div>
+          <b>SDG 16 — Peace, Justice and Strong Institutions</b>
+          <small>${data.evidence.filter(item => item.status === "Approved").length} evidence records marked approved in this demonstration.</small>
+        </div>
+      </div>
+
+      <div class="record-row">
+        <div class="record-icon">17</div>
+        <div>
+          <b>SDG 17 — Partnerships for the Goals</b>
+          <small>${data.bridgingRequests.length} bridging support requests recorded.</small>
+        </div>
+      </div>
+    `;
+  }
+
+  const notice = document.getElementById("adminDemoNotice");
+
+  if (notice) {
+    notice.textContent =
+      "Prototype indicators only. These figures come from demonstration data saved in this browser and are not measured real-world impact.";
+  }
+}
+
+/* =========================================================
+   26. RENDER THE FEATURE PAGES
+========================================================= */
+
+function renderFeaturePage() {
+  switch (currentPage) {
+    case "assessment":
+      renderAssessmentResults();
+      break;
+
+    case "verification":
+      renderVerification();
+      break;
+
+    case "bridging":
+      renderBridgingRequests();
+      break;
+
+    case "readiness":
+      renderReadiness();
+      break;
+
+    case "opportunities":
+      renderOpportunities();
+      break;
+
+    case "employer":
+      renderEmployer();
+      break;
+
+    case "candidates":
+      renderCandidates();
+      break;
+
+    case "verifier":
+      renderVerifier();
+      break;
+
+    case "review-evidence":
+      renderEvidenceReview();
+      break;
+
+    case "admin":
+      renderAdmin();
+      break;
+  }
+}
+
+function setText(id, value) {
+  const element = document.getElementById(id);
+  if (element) element.textContent = value;
+}
+
+/* =========================================================
+   27. FORM SUBMISSIONS FOR FEATURE PAGES
+========================================================= */
+
+document.addEventListener("submit", event => {
+  if (event.target.id === "bridgingRequestForm") {
+    event.preventDefault();
+
+    const formData = new FormData(event.target);
+
+    data.bridgingRequests.push({
+      id: Date.now(),
+      type: formData.get("supportType"),
+      reason: formData.get("supportReason"),
+      status: "Received (demo)",
+      date: new Date().toISOString()
+    });
+
+    saveData();
+    renderPage("bridging");
+    notify("Bridging support request recorded.");
+  }
+
+  if (event.target.id === "jobPostForm") {
+    event.preventDefault();
+
+    const formData = new FormData(event.target);
+
+    data.opportunities.push({
+      id: Date.now(),
+      title: formData.get("title"),
+      type: formData.get("type"),
+      skills: formData.get("skills"),
+      description: formData.get("description"),
+      date: new Date().toISOString()
+    });
+
+    saveData();
+    renderPage("opportunities");
+    notify("Opportunity added to the demonstration.");
+  }
+});
+
+/* =========================================================
+   28. MAIN CLICK EVENT LISTENER
+========================================================= */
+
+document.addEventListener("click", event => {
+  const view = event.target.closest("[data-view]");
 
   if (view) {
-    e.preventDefault();
+    event.preventDefault();
 
     if (view.dataset.view === "home") {
       showPublic();
@@ -1347,272 +1705,227 @@ document.addEventListener("click", e => {
     return;
   }
 
-
-  /* Dashboard page navigation */
-
-  const page = e.target.closest("[data-page]");
+  const page = event.target.closest("[data-page]");
 
   if (page) {
     renderPage(page.dataset.page);
-
-    document.getElementById("sidebar").classList.remove("open");
-
+    document.getElementById("sidebar")?.classList.remove("open");
     return;
   }
 
-
-  /* Add record actions */
-
-  const action = e.target.closest("[data-action]");
+  const action = event.target.closest("[data-action]");
 
   if (action) {
+    if (action.dataset.action === "start-assessment") {
+      startAssessment(action.dataset.assessment);
+      return;
+    }
+
     openModal(action.dataset.action.replace("add-", ""));
     return;
   }
 
+  const review = event.target.closest("[data-review]");
 
-  /* Delete records */
+  if (review) {
+    const id = Number(review.dataset.id);
+    const status = review.dataset.review === "approved"
+      ? "Approved"
+      : "Needs attention";
 
-  const del = e.target.closest("[data-delete]");
+    updateEvidenceStatus(id, status);
+    return;
+  }
+
+  const del = event.target.closest("[data-delete]");
 
   if (del) {
     const key = del.dataset.delete;
     const id = Number(del.dataset.id);
 
     if (confirm("Remove this record?")) {
-
-      data[key] = data[key].filter(x => x.id !== id);
+      data[key] = data[key].filter(item => item.id !== id);
 
       saveData();
-
       renderPage(currentPage);
-
       notify("Record removed.");
     }
 
     return;
   }
 
-
-  /* Journey stage navigation */
-
-  const stage = e.target.closest("[data-stage]");
+  const stage = event.target.closest("[data-stage]");
 
   if (stage) {
     renderJourney(Number(stage.dataset.stage));
     return;
   }
 
-
-  /* =====================================
-     FIXED LANDING PAGE SECTION NAVIGATION
-  ===================================== */
-
-  const scroll = e.target.closest("[data-scroll]");
+  const scroll = event.target.closest("[data-scroll]");
 
   if (scroll) {
+    event.preventDefault();
 
-    e.preventDefault();
+    document.getElementById("publicSite")?.classList.remove("hidden");
+    document.getElementById("appShell")?.classList.add("hidden");
 
-    /* Make sure the public landing page is visible. */
-
-    document.getElementById("publicSite").classList.remove("hidden");
-
-    /* Hide the dashboard. */
-
-    document.getElementById("appShell").classList.add("hidden");
-
-    /* Make the landing-page navbar visible again. */
-
-    const mainNav = document.getElementById("mainNav");
-
-    mainNav.style.display = "";
-
-    /* Find the requested landing-page section. */
+    const nav = document.getElementById("mainNav");
+    if (nav) nav.style.display = "";
 
     const targetId = scroll.dataset.scroll;
-
     const targetSection = document.getElementById(targetId);
 
     if (targetSection) {
+      document.querySelectorAll(".main-nav a[data-scroll]").forEach(link => {
+        link.classList.remove("active");
+      });
 
-  // Highlight the selected navbar link.
-  document.querySelectorAll(".main-nav a[data-scroll]").forEach(link => {
-    link.classList.remove("active");
-  });
+      scroll.classList.add("active");
 
-  scroll.classList.add("active");
-
-  // Scroll to the selected section.
-  targetSection.scrollIntoView({
-    behavior: "smooth",
-    block: "start"
-  });
-
-
-
+      targetSection.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
     } else {
-
       console.error("Section not found:", targetId);
-
     }
 
-    /* Close the mobile navigation menu. */
-
-    mainNav.classList.remove("open");
+    nav?.classList.remove("open");
   }
-
 });
 
+/* =========================================================
+   29. CHECKBOXES AND FILTERS
+========================================================= */
 
-/* =====================================
-   PATHWAY CHECKBOXES
-===================================== */
-
-document.addEventListener("change", e => {
-
-  if (e.target.matches("[data-pathway]")) {
-
+document.addEventListener("change", event => {
+  if (event.target.matches("[data-pathway]")) {
     const item = data.pathway.find(
-      x => x.id === Number(e.target.dataset.pathway)
+      record => record.id === Number(event.target.dataset.pathway)
     );
 
     if (item) {
-
-      item.done = e.target.checked;
+      item.done = event.target.checked;
 
       saveData();
-
       renderPage("pathway");
-
       notify("Pathway progress updated.");
     }
   }
 
-});
+  if (event.target.matches("[data-readiness]")) {
+    const key = event.target.dataset.readiness;
 
+    if (Object.prototype.hasOwnProperty.call(data.readiness, key)) {
+      data.readiness[key] = event.target.checked;
 
-/* =====================================
-   MENU AND MODAL BUTTONS
-===================================== */
-
-document.getElementById("mobileMenu").addEventListener("click", () => {
-
-  document.getElementById("mainNav").classList.toggle("open");
-
-});
-
-
-document.getElementById("appMenu").addEventListener("click", () => {
-
-  document.getElementById("sidebar").classList.toggle("open");
-
-});
-
-
-document.getElementById("closeModal").addEventListener("click", closeModal);
-
-
-document.getElementById("modalBackdrop").addEventListener("click", e => {
-
-  if (e.target.id === "modalBackdrop") {
-    closeModal();
+      saveData();
+      renderPage("readiness");
+      notify("Work-readiness checklist updated.");
+    }
   }
 
+  if (
+    event.target.matches("#verifiedOnly") ||
+    event.target.matches("#workReadyOnly")
+  ) {
+    renderCandidates();
+  }
 });
 
+document.addEventListener("input", event => {
+  if (event.target.matches("#candidateSkillFilter")) {
+    renderCandidates();
+  }
+});
 
-document.getElementById("exportTop").addEventListener("click", exportData);
-
-
-/* =====================================
-   JOURNEY SECTION
-===================================== */
+/* =========================================================
+   30. JOURNEY SECTION
+========================================================= */
 
 function renderJourney(index) {
-
   const stages = [
-
     [
       "Start with your story.",
       "Build a profile that captures your education, work history, strengths and career direction. You decide what to include.",
       "PERSON-CENTRED INTAKE",
       "◎"
     ],
-
     [
       "Bring your evidence together.",
       "Record certificates, transcripts, references, work samples and portfolio links. Keep track of what you have and what you may still need.",
       "ORGANISE SUPPORTING INFORMATION",
       "⌁"
     ],
-
     [
       "Explore how skills can be demonstrated.",
       "Depending on the role or profession, an employer, training provider or authorised body may use interviews, practical tasks or other assessments.",
       "SKILLS DEMONSTRATION",
       "✳"
     ],
-
     [
       "Understand possible next steps.",
       "Identify gaps and ask the relevant institution or regulator about bridging courses, additional learning or supervised practice where applicable.",
       "PLAN YOUR NEXT STEP",
       "↗"
     ],
-
     [
       "Present a clear skills summary.",
       "Bring your self-reported qualifications, skills and evidence records together in a candidate-created Skills Passport you can review and export.",
       "CANDIDATE SKILLS PASSPORT",
       "▧"
     ]
-
   ];
 
-  const s = stages[index];
+  const stage = stages[index];
+  if (!stage) return;
 
-  document.querySelectorAll(".journey-tab").forEach(b => {
-
-    b.classList.toggle(
-      "active",
-      Number(b.dataset.stage) === index
-    );
-
+  document.querySelectorAll(".journey-tab").forEach(button => {
+    button.classList.toggle("active", Number(button.dataset.stage) === index);
   });
 
-  document.getElementById("journeyDetail").innerHTML = `
+  const detail = document.getElementById("journeyDetail");
+  if (!detail) return;
 
-    <div class="journey-number">
-      0${index + 1} / 05
-    </div>
-
-    <div class="journey-illustration">
-      ${s[3]}
-    </div>
-
-    <h3>${s[0]}</h3>
-
-    <p>${s[1]}</p>
-
+  detail.innerHTML = `
+    <div class="journey-number">0${index + 1} / 05</div>
+    <div class="journey-illustration">${stage[3]}</div>
+    <h3>${stage[0]}</h3>
+    <p>${stage[1]}</p>
     <div class="detail-foot">
-
-      <span>${s[2]}</span>
-
+      <span>${stage[2]}</span>
       <span>→</span>
-
     </div>
-
   `;
 }
 
+/* =========================================================
+   31. MENU AND MODAL BUTTONS
+========================================================= */
 
-/* =====================================
-   INITIALISE TALENTPATH
-===================================== */
+document.getElementById("mobileMenu")?.addEventListener("click", () => {
+  document.getElementById("mainNav")?.classList.toggle("open");
+});
+
+document.getElementById("appMenu")?.addEventListener("click", () => {
+  document.getElementById("sidebar")?.classList.toggle("open");
+});
+
+document.getElementById("closeModal")?.addEventListener("click", closeModal);
+
+document.getElementById("modalBackdrop")?.addEventListener("click", event => {
+  if (event.target.id === "modalBackdrop") {
+    closeModal();
+  }
+});
+
+document.getElementById("exportTop")?.addEventListener("click", exportData);
+
+/* =========================================================
+   32. INITIALISE TALENTPATH
+========================================================= */
 
 renderJourney(0);
-
 updateIdentity();
 
-
+/* Open the dashboard's default page when requested by the HTML. */
