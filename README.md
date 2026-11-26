@@ -179,3 +179,49 @@ TalentPath aims to help skilled refugees make their abilities visible, navigate 
 **Focus:** Refugee skills recognition, validation pathways, and inclusive employment  
 **Initial Country Scope:** Kenya  
 **Development:** HTML, CSS, and Vanilla JavaScript
+
+
+---
+
+## 🤖 TalentPath AI Assistant
+
+TalentPath includes an AI-powered assistant designed to help skilled refugees and displaced professionals navigate their career and employment journeys in Kenya.
+
+### What it does
+
+The AI assistant helps users:
+
+- Understand how to document their skills and work experience.
+- Explore general qualification recognition pathways.
+- Learn how to prepare for employment opportunities.
+- Understand alternative evidence when academic certificates are unavailable.
+- Find guidance on bridging programmes and professional development.
+- Receive simple, practical answers to career-related questions.
+
+### Technology
+
+- **AI Provider:** GroqCloud
+- **AI Model:** Qwen 3.8 27B
+- **Backend:** Vercel Serverless Functions
+- **Frontend:** HTML, CSS and Vanilla JavaScript
+- **API Communication:** Groq Chat Completions API
+- **Secret Management:** Vercel Environment Variables
+
+### Security
+
+The Groq API key is stored as a server-side environment variable:
+
+`GROQ_API_KEY`
+
+The key is never included in the public frontend JavaScript or committed to GitHub.
+
+The frontend communicates with the `/api/chat` endpoint, which securely sends requests to the AI provider.
+
+### Important limitations
+
+- AI responses are informational and may occasionally be inaccurate.
+- The assistant does not provide official legal or immigration advice.
+- It does not officially verify academic qualifications or documents.
+- It does not guarantee employment or credential recognition.
+- Users should consult relevant official authorities and qualified support organisations for important decisions.
+- AI availability depends on the provider's service availability and usage limits.
