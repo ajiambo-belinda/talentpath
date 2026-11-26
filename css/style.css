@@ -82,3 +82,18 @@
 .hero-benefits span::first-letter {
     color: #0d9488;
 }
+
+/* Navbar link active state */
+.main-nav a {
+    transition: color 0.2s ease;
+}
+
+.main-nav a.active {
+    color: var(--teal);
+    font-weight: 800;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 90px;
+}

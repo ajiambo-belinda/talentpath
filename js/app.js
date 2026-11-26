@@ -1436,10 +1436,20 @@ document.addEventListener("click", e => {
 
     if (targetSection) {
 
-      targetSection.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-      });
+  // Highlight the selected navbar link.
+  document.querySelectorAll(".main-nav a[data-scroll]").forEach(link => {
+    link.classList.remove("active");
+  });
+
+  scroll.classList.add("active");
+
+  // Scroll to the selected section.
+  targetSection.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+
+
 
     } else {
 
@@ -1604,3 +1614,5 @@ function renderJourney(index) {
 renderJourney(0);
 
 updateIdentity();
+
+
