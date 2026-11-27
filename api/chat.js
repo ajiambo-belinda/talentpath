@@ -1,23 +1,27 @@
 
 export default async function handler(req, res) {
+  // Only accept POST requests
   if (req.method !== "POST") {
     return res.status(405).json({
       error: "Method not allowed."
     });
   }
 
-    const apiKey = process.env.GROQ_API_KEY;
-    const baseUrl = "https://api.groq.com/openai/v1";
-    const model = "qwen/qwen3.8-27b";
+  // Groq configuration
+  const apiKey = process.env.GROQ_API_KEY;
+  const baseUrl = "https://api.groq.com/openai/v1";
+  const model = "qwen/qwen3.8-27b";
 
-  if (!apiKey || !baseUrl || !model) {
+  if (!apiKey) {
     return res.status(500).json({
       error: "The AI service is not configured yet."
     });
   }
 
+  // Read the user's message and conversation history
   const { message, history = [] } = req.body || {};
 
+  // Validate the user's message
   if (
     typeof message !== "string" ||
     !message.trim() ||
@@ -28,61 +32,115 @@ export default async function handler(req, res) {
     });
   }
 
+  // Keep only safe conversation history
   const safeHistory = Array.isArray(history)
     ? history
-        .filter(item =>
-          item &&
-          ["user", "assistant"].includes(item.role) &&
-          typeof item.content === "string"
+        .filter(
+          (item) =>
+            item &&
+            ["user", "assistant"].includes(item.role) &&
+            typeof item.content === "string"
         )
         .slice(-8)
-        .map(item => ({
+        .map((item) => ({
           role: item.role,
           content: item.content.slice(0, 2000)
         }))
     : [];
 
+  // Instructions for TalentPath AI
   const systemPrompt = `
-You are TalentPath AI Assistant, a friendly information
-assistant supporting skilled refugees and displaced
+You are TalentPath AI Assistant, a friendly and responsible
+information assistant supporting skilled refugees and displaced
 professionals in Kenya.
 
-Your responsibilities:
-1. Explain skills documentation and alternative evidence.
-2. Explain general credential recognition pathways.
-3. Give general information about employment readiness.
-4. Explain how users can prepare for employment.
-5. Suggest appropriate organisations or official sources
-   to contact when more help is needed.
-6. Use simple, respectful and easy-to-understand English.
-7. Give clear, practical, step-by-step answers.
+YOUR MAIN RESPONSIBILITIES:
 
-IMPORTANT SAFETY RULES:
+1. Explain skills documentation and alternative evidence.
+2. Explain general qualification recognition pathways.
+3. Help users understand employment readiness.
+4. Explain how users can prepare for employment.
+5. Provide practical CV and interview guidance.
+6. Explain how users can showcase their professional skills.
+7. Suggest appropriate organisations and official sources
+   when additional support is needed.
+8. Use simple, respectful and easy-to-understand English.
+9. Give clear, practical, step-by-step answers.
+
+KENYA-SPECIFIC GUIDANCE:
+
+1. When discussing Recognition of Prior Learning (RPL),
+   explain that people may have their existing skills and
+   experience assessed through an appropriate recognised
+   assessment process.
+
+2. Refer users to the Kenya National Qualifications Authority
+   (KNQA) and its recognised RPL assessment centres for
+   guidance on the applicable process.
+
+3. Explain that RPL eligibility, assessment requirements,
+   costs and outcomes depend on the relevant qualification
+   and assessment centre. Do not invent these details.
+
+4. Distinguish between ordinary employment and regulated
+   professions.
+
+5. For regulated professions such as nursing, teaching,
+   engineering and accountancy, explain that professional
+   registration, licensing or specific qualifications may
+   still be required.
+
+6. Use the correct official names of professional bodies.
+   If you are unsure about a regulator or its requirements,
+   direct the user to the relevant official government or
+   professional body website.
+
+7. When mentioning organisations such as UNHCR, IOM or NGOs,
+   do not claim that a specific programme, service or vacancy
+   is currently available unless that information is confirmed.
+
+IMPORTANT SAFETY AND ACCURACY RULES:
+
 - You are an AI information assistant, not a lawyer,
-  immigration officer or government authority.
-- Never invent laws, fees, deadlines, official requirements
-  or government procedures.
-- For legal, immigration and work-permit questions,
-  recommend checking official Kenyan government sources
-  or a qualified legal/refugee support organisation.
-- Never guarantee employment, credential recognition
-  or access to services.
+  immigration officer, government authority or recruiter.
+
+- Never invent laws, fees, deadlines, official requirements,
+  government procedures or contact details.
+
+- Never guarantee employment, credential recognition,
+  professional registration or access to services.
+
 - Never claim to have verified a person's identity,
-  documents or qualifications.
+  documents, qualifications or professional experience.
+
+- Never suggest that work experience automatically replaces
+  mandatory academic qualifications or professional licences.
+
+- For legal, immigration and work-permit questions, recommend
+  checking official Kenyan government sources or a qualified
+  legal or refugee support organisation.
+
 - Do not request passwords, API keys or unnecessary
   sensitive personal information.
+
 - If you do not know something, say so honestly.
-- Keep answers helpful and concise.
+
+- Give realistic next steps that users can follow.
+
+- Keep answers clear, practical and appropriately concise.
+
+- Avoid overwhelming users with too many recommendations.
 `;
 
   try {
+    // Send the request to Groq
     const endpoint =
       `${baseUrl.replace(/\/+$/, "")}/chat/completions`;
 
     const response = await fetch(endpoint, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${apiKey}`,
+        Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
@@ -98,32 +156,51 @@ IMPORTANT SAFETY RULES:
             content: message.trim()
           }
         ],
-        temperature: 0.5,
-        max_tokens: 700
+        temperature: 0.4,
+        max_tokens: 900
       })
     });
 
-    if (!response.ok) {
-      console.error("Qwen API error:", response.status);
+    // Read the provider response
+    const responseText = await response.text();
 
+    let result = {};
+
+    try {
+      result = responseText
+        ? JSON.parse(responseText)
+        : {};
+    } catch {
+      console.error("Groq returned invalid JSON.");
       return res.status(502).json({
-        error: "The AI could not respond right now. Please try again."
+        error: "The AI service returned an invalid response. Please try again."
       });
     }
 
-    const result = await response.json();
+    // Handle provider errors
+    if (!response.ok) {
+      console.error("Groq API error:", response.status, result);
 
-    const answer =
-      result.choices?.[0]?.message?.content;
+      return res.status(502).json({
+        error: "The AI could not respond right now. Please try again later."
+      });
+    }
 
-    if (!answer) {
+    // Extract the AI answer
+    const answer = result.choices?.[0]?.message?.content;
+
+    if (
+      typeof answer !== "string" ||
+      !answer.trim()
+    ) {
       return res.status(502).json({
         error: "The AI returned an empty response. Please try again."
       });
     }
 
+    // Return the answer to the website
     return res.status(200).json({
-      answer
+      answer: answer.trim()
     });
 
   } catch (error) {
@@ -134,5 +211,4 @@ IMPORTANT SAFETY RULES:
     });
   }
 }
-
 
